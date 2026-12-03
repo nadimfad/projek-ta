@@ -89,12 +89,12 @@ class LaporanController extends Controller
     public function academicSubmissions(Request $request, AcademicSubmissionService $academicSubmissionService): JsonResponse
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'min:2', 'max:100'],
+            'name' => ['nullable', 'string', 'max:100'],
         ]);
 
         try {
             return response()->json([
-                'data' => $academicSubmissionService->search($data['name']),
+                'data' => $academicSubmissionService->search($data['name'] ?? ''),
             ]);
         } catch (\RuntimeException $exception) {
             return response()->json([
@@ -118,8 +118,7 @@ class LaporanController extends Controller
             'dosen_penguji_1' => ['nullable', 'string', 'max:255'],
             'dosen_penguji_2' => ['nullable', 'string', 'max:255'],
             'bentuk_gratifikasi' => ['required', Rule::in(self::BENTUK_GRATIFIKASI)],
-            'tanggal_kegiatan' => ['nullable', 'date'],
-            'keterangan' => ['required', 'string'],
+            'tanggal_kegiatan' => ['required', 'date_format:Y-m-d'],
             'fotos' => ['required', 'array', 'min:1'],
             'fotos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:51200'],
         ], [
@@ -127,8 +126,6 @@ class LaporanController extends Controller
         ]);
 
         $data['id_dosen'] = $dosen->id_dosen;
-        $data['tanggal_kegiatan'] = $data['tanggal_kegiatan'] ?? now()->toDateString();
-
         $files = $request->file('fotos', []);
         $storedPaths = [];
 

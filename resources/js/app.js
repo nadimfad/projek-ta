@@ -1,4 +1,5 @@
 import './bootstrap';
+import './mobile-pwa';
 
 import Alpine from 'alpinejs';
 

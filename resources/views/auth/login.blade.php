@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Login - Sigap</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/pwa-192.png') }}">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>

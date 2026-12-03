@@ -12,8 +12,8 @@
 <div class="flex min-h-screen">
     <div id="dosenSidebarOverlay" onclick="closeDosenSidebar()" class="fixed inset-0 z-40 hidden bg-black/40 md:hidden"></div>
 
-    <aside id="dosenSidebar" class="fixed inset-y-0 left-0 z-50 flex h-screen w-[260px] -translate-x-full flex-col justify-between border-r border-gray-100 bg-white shadow-xl transition-transform duration-300 ease-in-out md:sticky md:top-0 md:z-30 md:translate-x-0 md:shadow-none">
-        <div class="min-w-0">
+    <aside id="dosenSidebar" class="fixed inset-y-0 left-0 z-50 flex w-[260px] -translate-x-full flex-col overflow-y-auto border-r border-gray-100 bg-white shadow-xl transition-transform duration-300 ease-in-out md:sticky md:top-0 md:z-30 md:h-screen md:translate-x-0 md:shadow-none">
+        <div class="min-w-0 shrink-0">
             <div class="relative flex justify-center px-4 py-5 md:px-6 md:py-6">
                 <img
                     src="/images/logo1.png"
@@ -56,12 +56,12 @@
             </div>
         </div>
 
-        <div class="p-4 md:p-6">
+        <div class="mx-4 mt-3 shrink-0 border-t border-slate-100 pt-3 md:mx-0 md:mt-auto md:border-0 md:p-6">
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
 
                 <button type="submit"
-                    class="flex items-center gap-2 md:gap-3 text-red-500 font-semibold hover:opacity-80 transition">
+                    class="flex min-h-[44px] w-full items-center gap-4 rounded-xl px-5 py-2 text-left font-semibold text-red-500 transition hover:bg-red-50 md:min-h-0 md:w-auto md:gap-3 md:p-0 md:hover:bg-transparent md:hover:opacity-80">
                     <svg xmlns="http://www.w3.org/2000/svg"
                         class="w-6 h-6"
                         fill="none"
