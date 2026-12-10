@@ -89,6 +89,10 @@
                     <span class="font-semibold text-gray-600">Dosen</span>
                     <span class="rounded-lg bg-green-100 px-3 py-1 text-sm font-bold text-green-700">{{ number_format($totalDosen) }}</span>
                 </div>
+                <div class="flex items-center justify-between rounded-xl bg-gray-50 p-4">
+                    <span class="font-semibold text-gray-600">Kajur</span>
+                    <span class="rounded-lg bg-amber-100 px-3 py-1 text-sm font-bold text-amber-800">{{ number_format($totalKajur) }}</span>
+                </div>
                 <div class="flex items-center justify-between rounded-xl bg-gray-900 p-4">
                     <span class="font-semibold text-white">Total Pengguna</span>
                     <span class="rounded-lg bg-white px-3 py-1 text-sm font-bold text-gray-900">{{ number_format($totalPengguna) }}</span>
@@ -96,6 +100,18 @@
             </div>
         </div>
     </div>
+
+    <section class="min-w-0 border-t border-gray-200 pt-5">
+        <h3 class="text-lg font-bold text-gray-800">Laporan per Semester</h3>
+        <p class="mt-1 text-sm text-gray-500">Gasal: 1 Agustus–31 Januari. Genap: 1 Februari–31 Juli.</p>
+        <div class="relative mt-4 h-[280px] rounded-lg bg-white p-4">
+            <canvas id="semesterReportChart" role="img" aria-label="Jumlah laporan untuk enam semester terakhir">
+                @foreach ($labelSemester as $index => $label)
+                    {{ implode(' ', $label) }}: {{ $dataSemester[$index] }} laporan.
+                @endforeach
+            </canvas>
+        </div>
+    </section>
 
     <div class="grid gap-6 xl:grid-cols-[1.55fr_0.95fr]">
         <div class="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
@@ -206,6 +222,31 @@
                         display: false
                     }
                 }
+            }
+        }
+    });
+
+    const semesterLabels = @json($labelSemester);
+
+    new Chart(document.getElementById('semesterReportChart'), {
+        type: 'bar',
+        data: {
+            labels: semesterLabels,
+            datasets: [{
+                label: 'Jumlah Laporan',
+                data: @json($dataSemester),
+                backgroundColor: semesterLabels.map(([semester]) => semester === 'Gasal' ? '#2563eb' : '#0f766e'),
+                borderRadius: 6,
+                maxBarThickness: 52
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, ticks: { precision: 0 } },
+                x: { grid: { display: false }, ticks: { maxRotation: 0 } }
             }
         }
     });

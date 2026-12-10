@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Admin;
 use App\Models\Dosen;
 use App\Models\Kegiatan;
 use App\Models\Laporan;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -26,13 +26,22 @@ class DashboardController extends Controller
         ])->count();
         $totalDosenPelapor = Laporan::whereNotNull('id_dosen')->distinct('id_dosen')->count('id_dosen');
 
-        $startMonth = now()->startOfMonth()->subMonths(11);
+        $currentMonth = CarbonImmutable::now('Asia/Jakarta')->startOfMonth();
+        $startMonth = $currentMonth->subMonths(11);
+        // The semester cycle starts in February and repeats every six months.
+        $monthsIntoSemester = ($currentMonth->month + 4) % 6;
+        $currentSemester = $currentMonth->subMonths($monthsIntoSemester);
+        $firstSemester = $currentSemester->subMonths(30);
+
         $monthly = Laporan::select(
             DB::raw('YEAR(tanggal_kegiatan) as tahun'),
             DB::raw('MONTH(tanggal_kegiatan) as bulan'),
             DB::raw('COUNT(*) as total')
         )
-            ->whereDate('tanggal_kegiatan', '>=', $startMonth->toDateString())
+            ->whereBetween('tanggal_kegiatan', [
+                $firstSemester->toDateString(),
+                $currentSemester->addMonths(5)->endOfMonth()->toDateString(),
+            ])
             ->groupBy('tahun', 'bulan')
             ->get()
             ->keyBy(fn ($item) => $item->tahun.'-'.str_pad($item->bulan, 2, '0', STR_PAD_LEFT));
@@ -41,11 +50,28 @@ class DashboardController extends Controller
         $dataBulanan = [];
 
         for ($i = 0; $i < 12; $i++) {
-            $month = (clone $startMonth)->addMonths($i);
+            $month = $startMonth->addMonths($i);
             $key = $month->format('Y-m');
 
             $labelBulanan[] = $month->translatedFormat('M Y');
             $dataBulanan[] = $monthly[$key]->total ?? 0;
+        }
+
+        $labelSemester = [];
+        $dataSemester = [];
+
+        for ($i = 0; $i < 6; $i++) {
+            $start = $firstSemester->addMonths($i * 6);
+            $end = $start->addMonths(5);
+            $labelSemester[] = $start->month === 8
+                ? ['Gasal', "Agu {$start->year} - Jan {$end->year}"]
+                : ['Genap', "Feb - Jul {$start->year}"];
+
+            $total = 0;
+            for ($month = $start; $month <= $end; $month = $month->addMonth()) {
+                $total += $monthly[$month->format('Y-m')]->total ?? 0;
+            }
+            $dataSemester[] = $total;
         }
 
         $laporanTerbaru = Laporan::with(['dosen', 'kegiatan', 'buktiLaporans'])
@@ -59,9 +85,11 @@ class DashboardController extends Controller
             ->paginate(5, ['*'], 'dosen_page')
             ->withQueryString();
 
-        $totalAdmin = Admin::count();
-        $totalDosen = Dosen::count();
-        $totalPengguna = User::count();
+        $userCounts = User::selectRaw('role, COUNT(*) as total')->groupBy('role')->pluck('total', 'role');
+        $totalAdmin = $userCounts->get('admin', 0);
+        $totalDosen = $userCounts->get('dosen', 0);
+        $totalKajur = $userCounts->get('kajur', 0);
+        $totalPengguna = $userCounts->sum();
         $totalDosenAktif = Dosen::where('status', 'aktif')->count();
         $totalDosenNonAktif = Dosen::where('status', 'non_aktif')->count();
         $totalDosenCuti = Dosen::where('status', 'cuti')->count();
@@ -73,10 +101,13 @@ class DashboardController extends Controller
             'totalDosenPelapor',
             'labelBulanan',
             'dataBulanan',
+            'labelSemester',
+            'dataSemester',
             'laporanTerbaru',
             'dosenPelapor',
             'totalAdmin',
             'totalDosen',
+            'totalKajur',
             'totalPengguna',
             'totalDosenAktif',
             'totalDosenNonAktif',

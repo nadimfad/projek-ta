@@ -451,7 +451,7 @@
                     <a href="{{ route('login') }}"
                        class="bg-white text-indigo-700 px-8 py-4 rounded-full font-semibold shadow-lg hover:scale-105 hover:shadow-xl transition-all duration-300 flex items-center gap-2">
 
-                        Mulai Laporan Anonim
+                        Mulai Laporan Sekarang
 
                         <!-- ICON LOCK -->
                         <svg xmlns="http://www.w3.org/2000/svg"
