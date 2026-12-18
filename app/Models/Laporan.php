@@ -20,10 +20,18 @@ class Laporan extends Model
         'dosen_penguji_2',
         'bentuk_gratifikasi',
         'tanggal_kegiatan',
+        'jam_seminar',
         'keterangan',
     ];
 
     protected $primaryKey = 'id_laporan';
+
+    public function getJadwalDetailAttribute(): string
+    {
+        $jam = $this->jam_seminar;
+
+        return $this->tanggal_kegiatan.', '.($jam ? substr($jam, 0, 5).' WIB' : 'jam belum tercatat');
+    }
 
     public function dosen()
     {

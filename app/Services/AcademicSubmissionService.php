@@ -17,7 +17,7 @@ class AcademicSubmissionService
         $url = config('services.academic_submission.url');
         $apiKey = config('services.academic_submission.key');
         $now = CarbonImmutable::now(self::TIMEZONE);
-        $monthStart = $now->startOfMonth();
+        $windowStart = $now->subHours(24);
         $monthEnd = $now->endOfMonth();
 
         if (blank($url) || blank($apiKey)) {
@@ -30,7 +30,7 @@ class AcademicSubmissionService
                 ->timeout(12)
                 ->retry(1, 250, throw: false)
                 ->get($url, [
-                    'start_time' => $monthStart->toDateTimeString(),
+                    'start_time' => $windowStart->toDateTimeString(),
                     'end_time' => $monthEnd->toDateTimeString(),
                     'name' => $name,
                 ]);
@@ -48,7 +48,7 @@ class AcademicSubmissionService
             throw new \RuntimeException('Format respons data akademik tidak valid.');
         }
 
-        $earliest = CarbonImmutable::now(self::TIMEZONE)->toIso8601String();
+        $earliest = $windowStart->toIso8601String();
         $latest = $monthEnd->toIso8601String();
 
         return collect($this->extractRecords($payload))

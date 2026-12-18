@@ -43,8 +43,8 @@
             </form>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[960px] text-center text-sm">
+        <div class="lecturer-directory">
+            <table class="w-full table-fixed text-center text-sm">
                 <thead class="bg-gray-50 text-[11px] uppercase tracking-widest text-gray-400">
                     <tr>
                         <th class="px-6 py-4 text-center font-semibold">Nama</th>
@@ -52,7 +52,6 @@
                         <th class="px-6 py-4 text-center font-semibold">Email</th>
                         <th class="px-6 py-4 text-center font-semibold">Role</th>
                         <th class="px-6 py-4 text-center font-semibold">Status</th>
-                        <th class="px-6 py-4 text-center font-semibold">Dibuat</th>
                         <th class="px-6 py-4 text-center font-semibold">Aksi</th>
                     </tr>
                 </thead>
@@ -60,15 +59,15 @@
                 <tbody class="divide-y divide-gray-50">
                     @forelse ($users as $user)
                     <tr class="transition hover:bg-gray-50">
-                        <td class="px-6 py-5 align-middle font-semibold text-gray-700">{{ $user->dosen?->nama ?? '-' }}</td>
-                        <td class="px-6 py-5 align-middle text-gray-500">{{ $user->dosen?->nip ?? $user->username }}</td>
-                        <td class="px-6 py-5 align-middle text-gray-500">{{ $user->dosen?->email ?? '-' }}</td>
-                        <td class="px-6 py-5 align-middle">
+                        <td data-label="Nama" class="py-4 align-middle font-semibold text-gray-700">{{ $user->dosen?->nama ?? '-' }}</td>
+                        <td data-label="NIP" class="py-4 align-middle text-gray-500">{{ $user->dosen?->nip ?? $user->username }}</td>
+                        <td data-label="Email" class="py-4 align-middle text-gray-500">{{ $user->dosen?->email ?? '-' }}</td>
+                        <td data-label="Role" class="py-4 align-middle">
                             <span class="inline-flex rounded-lg px-3 py-1 text-xs font-bold uppercase tracking-wide {{ $user->role === 'kajur' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600' }}">
                                 {{ $user->role === 'kajur' ? 'Dosen + Kajur' : 'Dosen' }}
                             </span>
                         </td>
-                        <td class="px-6 py-5 align-middle">
+                        <td data-label="Status" class="py-4 align-middle">
                             @php
                                 $statusDosen = $user->dosen?->status ?? 'aktif';
                                 $warnaStatus = match ($statusDosen) {
@@ -88,8 +87,7 @@
                                 {{ $labelStatus }}
                             </span>
                         </td>
-                        <td class="px-6 py-5 align-middle text-gray-400">{{ $user->created_at->format('d M Y') }}</td>
-                        <td class="px-6 py-5 align-middle">
+                        <td data-label="Aksi" class="py-4 align-middle">
                             @php
                                 $editData = [
                                     'id' => $user->id_user,
@@ -100,7 +98,7 @@
                                     'status' => $user->dosen?->status ?? 'aktif',
                                 ];
                             @endphp
-                            <div class="flex items-center justify-center gap-2">
+                            <div class="flex flex-wrap items-center justify-center gap-2">
                                 <button type="button"
                                     data-edit='@json($editData)'
                                     onclick="openEditModal(JSON.parse(this.dataset.edit))"
@@ -120,7 +118,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="7" class="py-12 text-center text-gray-400">
+                        <td colspan="6" class="py-12 text-center text-gray-400">
                             {{ request('search') ? 'Nama dosen tidak ditemukan.' : 'Belum ada akun dosen.' }}
                         </td>
                     </tr>

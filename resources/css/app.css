@@ -1,3 +1,28 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+.lecturer-directory { container-type: inline-size; }
+.lecturer-directory :is(th, td) { padding-inline: .5rem; overflow-wrap: anywhere; }
+.lecturer-directory th:nth-child(3) { width: 20%; }
+
+@container (max-width: 49rem) {
+    .lecturer-directory :is(table, tbody, tr) { display: block; }
+    .lecturer-directory thead { display: none; }
+    .lecturer-directory tr { padding: .75rem 1rem; }
+    .lecturer-directory td[data-label] {
+        display: grid;
+        grid-template-columns: 4rem minmax(0, 1fr);
+        align-items: baseline;
+        justify-items: start;
+        gap: .75rem;
+        padding: .3rem 0;
+        text-align: left;
+    }
+    .lecturer-directory td[data-label]::before {
+        content: attr(data-label);
+        font-size: .75rem;
+        font-weight: 600;
+        color: #64748b;
+    }
+}

@@ -155,7 +155,7 @@
 
             <div id="reportStep1" class="report-step space-y-6">
                 <div class="rounded-2xl border border-blue-100 bg-blue-50/60 p-4 sm:p-5">
-                    <h4 id="seminarScheduleTitle" class="text-sm font-bold text-blue-800">Jadwal Seminar Bulan Ini</h4>
+                    <h4 id="seminarScheduleTitle" class="text-sm font-bold text-blue-800">Jadwal Seminar</h4>
                     <p id="seminarScheduleStatus" role="status" class="mt-3 hidden text-sm"></p>
                     <ul id="seminarScheduleList" aria-labelledby="seminarScheduleTitle" tabindex="-1" class="relative mt-3 hidden space-y-2"></ul>
                 </div>
@@ -225,9 +225,10 @@
                     </div>
 
                     <div>
-                        <label for="reportActivityDate" class="mb-2 block text-sm font-bold uppercase tracking-wide text-slate-400">Tanggal Kegiatan</label>
-                        <input id="reportActivityDate" type="date" name="tanggal_kegiatan" value="{{ old('tanggal_kegiatan') }}" readonly class="w-full cursor-not-allowed rounded-2xl border border-slate-200 bg-slate-100 px-5 py-4 text-slate-500 outline-none">
-                        @error('tanggal_kegiatan') <p data-report-error class="mt-2 text-sm text-red-500">{{ $message }}</p> @enderror
+                        <label for="reportScheduleDisplay" class="mb-2 block text-sm font-bold uppercase tracking-wide text-slate-400">Tanggal dan Jam Kegiatan (WIB)</label>
+                        <input id="reportActivityDate" type="hidden" name="jadwal_seminar" value="{{ old('jadwal_seminar') }}">
+                        <input id="reportScheduleDisplay" name="jadwal_tampil" value="{{ old('jadwal_tampil') }}" readonly class="w-full rounded-2xl border border-slate-200 bg-slate-100 px-5 py-4 text-slate-700">
+                        @error('jadwal_seminar') <p data-report-error class="mt-2 text-sm text-red-500">{{ $message }}</p> @enderror
                     </div>
                 </div>
             </div>
@@ -247,18 +248,18 @@
 
             </div>
 
-            <div class="mt-6 grid grid-cols-2 items-stretch gap-2 border-t border-slate-100 pt-4 sm:mt-8 sm:flex sm:justify-end sm:gap-3 sm:pt-6">
-                <button type="button" id="prevReportStepButton" onclick="prevReportStep()" class="hidden min-h-[44px] min-w-0 rounded-xl border border-slate-200 bg-white px-2 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 sm:mr-auto sm:px-5">
+            <div class="mt-6 flex items-stretch gap-2 border-t border-slate-100 pt-4 sm:gap-3">
+                <button type="button" onclick="closeCreateReportModal()" class="mr-auto min-h-[44px] rounded-xl bg-slate-100 px-2 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-200 sm:px-5">
+                    Batal
+                </button>
+                <button type="button" id="prevReportStepButton" onclick="prevReportStep()" class="hidden min-h-[44px] min-w-0 rounded-xl border border-slate-200 bg-white px-2 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 sm:px-5">
                     Sebelumnya
                 </button>
-                <button type="button" id="nextReportStepButton" onclick="nextReportStep()" class="col-span-2 min-h-[44px] min-w-0 rounded-xl bg-blue-600 px-2 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 sm:px-5">
+                <button type="button" id="nextReportStepButton" onclick="nextReportStep()" class="min-h-[44px] min-w-0 rounded-xl bg-blue-600 px-2 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 sm:px-5">
                     Selanjutnya
                 </button>
                 <button type="submit" id="submitReportButton" class="hidden min-h-[44px] min-w-0 rounded-xl bg-blue-600 px-2 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 sm:px-5">
                     Simpan Laporan
-                </button>
-                <button type="button" onclick="closeCreateReportModal()" class="col-span-2 min-h-[44px] rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 sm:bg-slate-100 sm:px-5 sm:hover:bg-slate-200">
-                    Batal
                 </button>
             </div>
         </form>
@@ -305,6 +306,7 @@
     const reportActivityId = createReportForm.elements.namedItem('id_kegiatan');
     const reportActivityName = document.getElementById('reportActivityName');
     const reportActivityDate = document.getElementById('reportActivityDate');
+    const reportScheduleDisplay = document.getElementById('reportScheduleDisplay');
     const bentukGratifikasiInput = createReportForm.elements.namedItem('bentuk_gratifikasi');
     const activityIds = {{ Illuminate\Support\Js::from($kegiatans->pluck('id_kegiatan', 'jenis_kegiatan')) }};
     const seminarDateFormat = new Intl.DateTimeFormat('id-ID', {
@@ -347,7 +349,7 @@
         createReportForm.reset();
         for (const field of [
             namaMahasiswaInput, nimMahasiswaInput, pembimbing1Input, pembimbing2Input,
-            penguji1Input, penguji2Input, bentukGratifikasiInput, reportActivityDate,
+            penguji1Input, penguji2Input, bentukGratifikasiInput, reportActivityDate, reportScheduleDisplay,
         ]) {
             field.value = '';
         }
@@ -378,7 +380,6 @@
 
         prevReportStepButton.classList.toggle('hidden', step === 1);
         nextReportStepButton.classList.toggle('hidden', step === 3);
-        nextReportStepButton.classList.toggle('col-span-2', step === 1);
         submitReportButton.classList.toggle('hidden', step !== 3);
         createReportPanel.scrollTop = 0;
     }
@@ -440,6 +441,17 @@
     const scheduleResizeObserver = new ResizeObserver(sizeSeminarScheduleList);
 
     function fillAcademicData(record) {
+        const scheduleLabel = seminarDateFormat.format(new Date(record.jadwal_seminar));
+        if (hasAcademicSelection() && (nimMahasiswaInput.value !== record.nim_mahasiswa
+            || reportActivityId.value !== String(activityIds[record.jenis_kegiatan])
+            || reportScheduleDisplay.value !== scheduleLabel)) {
+            reportDraftVersion++;
+            bentukGratifikasiInput.value = '';
+            reportPhotos.length = 0;
+            renderReportPhotos();
+            updatePhotoStatus();
+            setPhotoPreparationState(false);
+        }
         namaMahasiswaInput.value = record.nama_mahasiswa || '';
         nimMahasiswaInput.value = record.nim_mahasiswa || '';
         pembimbing1Input.value = record.dosen_pembimbing_1 || '';
@@ -449,13 +461,14 @@
 
         reportActivityId.value = activityIds[record.jenis_kegiatan];
         reportActivityName.textContent = record.jenis_kegiatan;
-        reportActivityDate.value = record.tanggal_kegiatan;
+        reportActivityDate.value = record.jadwal_seminar;
+        reportScheduleDisplay.value = scheduleLabel;
         updateSeminarScheduleStatus(`Dipilih: ${record.nama_mahasiswa}, ${record.jenis_kegiatan}, ${seminarDateFormat.format(new Date(record.jadwal_seminar))} WIB.`, 'success');
     }
 
     function displaySeminarSchedules(records) {
         if (records.length === 0) {
-            updateSeminarScheduleStatus('Tidak ada jadwal seminar yang belum lewat bulan ini.');
+            updateSeminarScheduleStatus('Tidak ada jadwal seminar yang tersedia untuk dilaporkan.');
             return;
         }
 
@@ -500,7 +513,7 @@
             Array.from(seminarScheduleList.children).slice(0, visibleScheduleCount)
                 .forEach((row) => scheduleResizeObserver.observe(row));
         }
-        updateSeminarScheduleStatus(`${records.length} jadwal tersedia bulan ini.`);
+        updateSeminarScheduleStatus(`${records.length} jadwal tersedia. Seminar dapat dilaporkan hingga 24 jam setelah waktu terjadwal.`);
     }
 
     function clearSeminarSchedules() {
@@ -656,12 +669,23 @@
     });
 
     function renderReportPhotos() {
+        reportPhotoList.querySelectorAll('img').forEach((img) => URL.revokeObjectURL(img.src));
         reportPhotoList.replaceChildren();
         reportPhotos.forEach((file, index) => {
             const item = document.createElement('li');
-            item.className = 'flex items-center justify-between gap-3';
+            item.className = 'flex items-center gap-3';
+            const preview = document.createElement('button');
+            preview.type = 'button';
+            preview.className = 'shrink-0 rounded-lg focus:ring-2 focus:ring-blue-500';
+            preview.setAttribute('aria-label', `Perbesar foto ${file.name}`);
+            const img = document.createElement('img');
+            img.src = URL.createObjectURL(file);
+            img.alt = `Pratinjau ${file.name}`;
+            img.className = 'h-16 w-16 rounded-lg border border-slate-200 object-cover';
+            preview.append(img);
+            preview.addEventListener('click', () => openPhotoModal(img.src));
             const name = document.createElement('span');
-            name.className = 'min-w-0 break-all';
+            name.className = 'min-w-0 flex-1 break-all';
             name.textContent = file.name;
             const remove = document.createElement('button');
             remove.type = 'button';
@@ -673,7 +697,7 @@
                 renderReportPhotos();
                 updatePhotoStatus();
             });
-            item.append(name, remove);
+            item.append(preview, name, remove);
             reportPhotoList.appendChild(item);
         });
     }
@@ -765,6 +789,7 @@
         if (event.key === 'Escape') {
             if (!photoModal.classList.contains('hidden')) {
                 closePhotoModal();
+                return;
             }
 
             if (!createReportModal.classList.contains('hidden')) {
@@ -773,7 +798,7 @@
         }
     });
 
-    @if ($errors->hasAny(['nama_mahasiswa', 'nim_mahasiswa', 'id_kegiatan', 'tanggal_kegiatan']))
+    @if ($errors->hasAny(['nama_mahasiswa', 'nim_mahasiswa', 'id_kegiatan', 'jadwal_seminar']))
         openCreateReportModal(1);
     @elseif ($errors->has('bentuk_gratifikasi'))
         openCreateReportModal(2);

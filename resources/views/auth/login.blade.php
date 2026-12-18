@@ -151,10 +151,10 @@
 <!-- ================= POPUP LOGIN ERROR ================= -->
 @if ($errors->any())
 
-<div id="errorPopup"
-     class="fixed top-6 right-6 z-50">
+<div id="errorPopup" role="alert"
+     class="fixed inset-x-4 top-6 z-50 sm:left-auto sm:right-6 sm:max-w-sm">
 
-    <div class="bg-white border border-red-100 shadow-2xl rounded-2xl px-5 py-4 min-w-[340px] animate-slideIn">
+    <div class="bg-white border border-red-100 shadow-2xl rounded-2xl px-5 py-4 animate-slideIn">
 
         <div class="flex items-start gap-4">
 
@@ -186,7 +186,7 @@
                 </h3>
 
                 <p class="text-sm text-slate-500 mt-1">
-                    Username atau password yang Anda masukkan salah.
+                    {{ $errors->first('account_status') ?: 'Username atau password yang Anda masukkan salah.' }}
                 </p>
 
             </div>

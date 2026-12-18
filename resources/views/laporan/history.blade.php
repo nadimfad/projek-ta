@@ -42,8 +42,7 @@
                     'nim' => $laporan->nim_mahasiswa,
                     'kegiatan' => $jenisKegiatanMobile ?? '-',
                     'bentuk' => $laporan->bentuk_gratifikasi,
-                    'tanggal' => $laporan->tanggal_kegiatan,
-                    'keterangan' => $laporan->keterangan ?? '-',
+                    'tanggal' => $laporan->jadwal_detail,
                     'fotos' => $laporan->buktiLaporans
                         ->whereNotNull('file_path')
                         ->map(fn ($bukti) => asset('storage/'.$bukti->file_path))
@@ -70,10 +69,6 @@
                         <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Bentuk</p>
                         <p class="mt-1 truncate text-slate-600">{{ $laporan->bentuk_gratifikasi }}</p>
                     </div>
-                    <div>
-                        <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Keterangan</p>
-                        <p class="mt-1 truncate text-slate-600">{{ $laporan->keterangan }}</p>
-                    </div>
                 </div>
 
                 <button type="button"
@@ -96,7 +91,6 @@
                     <th class="w-[10%] px-2 py-4 text-center font-semibold">NIM</th>
                     <th class="w-[18%] px-2 py-4 text-center font-semibold">Kegiatan</th>
                     <th class="w-[14%] px-2 py-4 text-center font-semibold">Bentuk</th>
-                    <th class="w-[17%] px-2 py-4 text-center font-semibold">Keterangan</th>
                     <th class="w-[9%] px-2 py-4 text-center font-semibold">Foto</th>
                     <th class="w-[9%] px-2 py-4 text-center font-semibold">Tanggal</th>
                     <th class="w-[8%] px-2 py-4 text-center font-semibold">Detail</th>
@@ -131,9 +125,6 @@
                         <p class="truncate" title="{{ $laporan->bentuk_gratifikasi }}">{{ $laporan->bentuk_gratifikasi }}</p>
                     </td>
                     <td class="px-2 py-4 align-middle text-slate-500">
-                        <p class="truncate" title="{{ $laporan->keterangan }}">{{ $laporan->keterangan ?? '-' }}</p>
-                    </td>
-                    <td class="px-2 py-4 align-middle text-slate-500">
                         <div class="flex flex-wrap justify-center gap-2">
                             @forelse($laporan->buktiLaporans->whereNotNull('file_path') as $bukti)
                                 <button type="button"
@@ -155,8 +146,7 @@
                                 'nim' => $laporan->nim_mahasiswa,
                                 'kegiatan' => $laporan->kegiatan?->jenis_kegiatan ?? '-',
                                 'bentuk' => $laporan->bentuk_gratifikasi,
-                                'tanggal' => $laporan->tanggal_kegiatan,
-                                'keterangan' => $laporan->keterangan ?? '-',
+                                'tanggal' => $laporan->jadwal_detail,
                                 'fotos' => $laporan->buktiLaporans
                                     ->whereNotNull('file_path')
                                     ->map(fn ($bukti) => asset('storage/'.$bukti->file_path))
@@ -173,7 +163,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="8" class="text-center py-14 text-slate-400 text-lg">Belum ada history laporan</td>
+                    <td colspan="7" class="text-center py-14 text-slate-400 text-lg">Belum ada riwayat laporan</td>
                 </tr>
                 @endforelse
             </tbody>
@@ -239,16 +229,12 @@
                 <p id="detailKegiatan" class="mt-1 font-semibold text-slate-800"></p>
             </div>
             <div class="rounded-xl bg-slate-50 p-4">
-                <p class="text-xs font-bold uppercase tracking-wide text-slate-400">Tanggal</p>
+                <p class="text-xs font-bold uppercase tracking-wide text-slate-400">Jadwal seminar</p>
                 <p id="detailTanggal" class="mt-1 font-semibold text-slate-800"></p>
             </div>
             <div class="rounded-xl bg-slate-50 p-4 md:col-span-2">
                 <p class="text-xs font-bold uppercase tracking-wide text-slate-400">Bentuk Gratifikasi</p>
                 <p id="detailBentuk" class="mt-1 font-semibold text-slate-800"></p>
-            </div>
-            <div class="min-w-0 overflow-x-hidden rounded-xl bg-slate-50 p-4 md:col-span-2">
-                <p class="text-xs font-bold uppercase tracking-wide text-slate-400">Keterangan</p>
-                <p id="detailKeterangan" class="mt-1 max-w-full whitespace-pre-line break-words text-slate-700 [overflow-wrap:anywhere]"></p>
             </div>
             <div class="rounded-xl bg-slate-50 p-4 md:col-span-2">
                 <p class="text-xs font-bold uppercase tracking-wide text-slate-400">Foto</p>
@@ -290,7 +276,6 @@
         document.getElementById('detailKegiatan').innerText = data.kegiatan;
         document.getElementById('detailTanggal').innerText = data.tanggal;
         document.getElementById('detailBentuk').innerText = data.bentuk;
-        document.getElementById('detailKeterangan').innerText = data.keterangan;
 
         const fotos = document.getElementById('detailFotos');
         fotos.innerHTML = '';

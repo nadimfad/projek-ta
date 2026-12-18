@@ -7,6 +7,7 @@ use App\Models\Dosen;
 use App\Models\Kegiatan;
 use App\Models\Laporan;
 use App\Services\AcademicSubmissionService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\UploadedFile;
@@ -56,6 +57,19 @@ class LaporanController extends Controller
         }
 
         if (in_array(session('active_role', auth()->user()->role), ['admin', 'kajur'], true)) {
+            $dates = $request->validate([
+                'date_from' => ['nullable', 'date_format:Y-m-d'],
+                'date_to' => ['nullable', 'date_format:Y-m-d', Rule::when($request->filled('date_from'), 'after_or_equal:date_from')],
+            ], [
+                'date_to.after_or_equal' => 'Tanggal akhir tidak boleh sebelum tanggal awal.',
+            ]);
+            if ($dates['date_from'] ?? null) {
+                $query->where('tanggal_kegiatan', '>=', $dates['date_from']);
+            }
+            if ($dates['date_to'] ?? null) {
+                $query->where('tanggal_kegiatan', '<=', $dates['date_to']);
+            }
+
             $laporans = $query
                 ->latest()
                 ->paginate(20)
@@ -118,7 +132,7 @@ class LaporanController extends Controller
             'dosen_penguji_1' => ['nullable', 'string', 'max:255'],
             'dosen_penguji_2' => ['nullable', 'string', 'max:255'],
             'bentuk_gratifikasi' => ['required', Rule::in(self::BENTUK_GRATIFIKASI)],
-            'tanggal_kegiatan' => ['required', 'date_format:Y-m-d'],
+            'jadwal_seminar' => ['required', 'date_format:Y-m-d\TH:i:sP'],
             'fotos' => ['required', 'array', 'min:1'],
             'fotos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:51200'],
         ], [
@@ -126,6 +140,10 @@ class LaporanController extends Controller
         ]);
 
         $data['id_dosen'] = $dosen->id_dosen;
+        $jadwal = CarbonImmutable::parse($data['jadwal_seminar'])->setTimezone(AcademicSubmissionService::TIMEZONE);
+        $data['tanggal_kegiatan'] = $jadwal->toDateString();
+        $data['jam_seminar'] = $jadwal->toTimeString();
+        unset($data['jadwal_seminar']);
         $files = $request->file('fotos', []);
         $storedPaths = [];
 
@@ -260,6 +278,9 @@ class LaporanController extends Controller
             'keterangan' => ['nullable', 'string'],
         ]);
 
+        if ($data['tanggal_kegiatan'] !== $laporan->tanggal_kegiatan) {
+            $data['jam_seminar'] = null;
+        }
         $laporan->update($data);
 
         return back()->with('success', 'Data berhasil diupdate');

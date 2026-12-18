@@ -45,14 +45,22 @@ class LoginRequest extends FormRequest
         $identifier = $this->string('username')->trim()->toString();
         $username = $this->resolveUsername($identifier);
 
-        if (! Auth::attempt([
+        $inactive = false;
+        if (! Auth::attemptWhen([
             'username' => $username,
             'password' => $this->string('password')->toString(),
-        ], $this->boolean('remember'))) {
+        ], function ($user) use (&$inactive) {
+            $inactive = in_array($user->role, ['dosen', 'kajur'], true)
+                && $user->dosen?->status === 'non_aktif';
+
+            return ! $inactive;
+        }, $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'username' => trans('auth.failed'),
+                $inactive ? 'account_status' : 'username' => $inactive
+                    ? 'Akun Anda sedang dinonaktifkan. Hubungi admin untuk mengaktifkannya kembali.'
+                    : trans('auth.failed'),
             ]);
         }
 

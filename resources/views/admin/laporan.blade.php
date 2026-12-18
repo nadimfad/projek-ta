@@ -4,13 +4,13 @@
 
 @section('content')
 <div class="space-y-6">
-    <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+    <div class="flex flex-col gap-4">
         <div>
             <h2 class="text-xl font-bold text-gray-800">Seluruh Laporan Dosen</h2>
             <p class="text-sm text-gray-400 mt-1">Semua laporan yang dikirim oleh dosen tersimpan di halaman ini.</p>
         </div>
 
-        <form method="GET" action="{{ route('admin.laporan.index') }}" class="flex flex-wrap gap-3">
+        <form method="GET" action="{{ route('admin.laporan.index') }}" class="flex flex-wrap items-end gap-3">
             <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari laporan..." class="w-full md:w-[260px] rounded-lg border-gray-200 text-sm shadow-sm">
 
             <select name="id_kegiatan" class="border-gray-200 rounded-lg shadow-sm text-sm">
@@ -22,8 +22,13 @@
                 @endforeach
             </select>
 
+            @include('admin.partials.filter-rentang-tanggal')
             <button class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-blue-700 transition">Filter</button>
+            <a href="{{ route('admin.laporan.index') }}" class="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50">Reset</a>
         </form>
+        @foreach (['date_from', 'date_to'] as $field)
+            @error($field)<p role="alert" class="text-sm text-red-600">{{ $message }}</p>@enderror
+        @endforeach
     </div>
 
     <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
@@ -80,8 +85,7 @@
                                     'nim' => $laporan->nim_mahasiswa,
                                     'kegiatan' => $laporan->kegiatan?->jenis_kegiatan ?? '-',
                                     'bentuk' => $laporan->bentuk_gratifikasi,
-                                    'tanggal' => $laporan->tanggal_kegiatan,
-                                    'keterangan' => $laporan->keterangan ?? '-',
+                                    'tanggal' => $laporan->jadwal_detail,
                                     'fotos' => $laporan->buktiLaporans
                                         ->whereNotNull('file_path')
                                         ->map(fn ($bukti) => asset('storage/'.$bukti->file_path))
@@ -150,49 +154,31 @@
     </div>
 </div>
 
-<div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
-    <div class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
-        <div class="mb-5 flex items-start justify-between gap-4">
-            <div>
-                <h3 class="text-lg font-bold text-gray-800">Detail Laporan</h3>
-                <p class="text-sm text-gray-400">Ringkasan lengkap laporan gratifikasi.</p>
-            </div>
-            <button type="button" onclick="closeDetailModal()" class="rounded-lg bg-gray-100 px-3 py-1 text-sm font-semibold text-gray-600 hover:bg-gray-200">Tutup</button>
-        </div>
-
-        <div class="grid gap-4 md:grid-cols-2">
-            <div class="rounded-xl bg-gray-50 p-4">
-                <p class="text-xs font-bold uppercase tracking-wide text-gray-400">Dosen</p>
-                <p id="detailDosen" class="mt-1 font-semibold text-gray-800"></p>
-            </div>
-            <div class="rounded-xl bg-gray-50 p-4">
-                <p class="text-xs font-bold uppercase tracking-wide text-gray-400">Mahasiswa</p>
-                <p id="detailMahasiswa" class="mt-1 font-semibold text-gray-800"></p>
-            </div>
-            <div class="rounded-xl bg-gray-50 p-4">
-                <p class="text-xs font-bold uppercase tracking-wide text-gray-400">NIM</p>
-                <p id="detailNim" class="mt-1 font-semibold text-gray-800"></p>
-            </div>
-            <div class="rounded-xl bg-gray-50 p-4">
-                <p class="text-xs font-bold uppercase tracking-wide text-gray-400">Kegiatan</p>
-                <p id="detailKegiatan" class="mt-1 font-semibold text-gray-800"></p>
-            </div>
-            <div class="rounded-xl bg-gray-50 p-4">
-                <p class="text-xs font-bold uppercase tracking-wide text-gray-400">Tanggal</p>
-                <p id="detailTanggal" class="mt-1 font-semibold text-gray-800"></p>
-            </div>
-            <div class="rounded-xl bg-gray-50 p-4 md:col-span-2">
-                <p class="text-xs font-bold uppercase tracking-wide text-gray-400">Bentuk Gratifikasi</p>
-                <p id="detailBentuk" class="mt-1 font-semibold text-gray-800"></p>
-            </div>
-            <div class="rounded-xl bg-gray-50 p-4 md:col-span-2">
-                <p class="text-xs font-bold uppercase tracking-wide text-gray-400">Keterangan</p>
-                <p id="detailKeterangan" class="mt-1 whitespace-pre-line text-gray-700"></p>
-            </div>
-            <div class="rounded-xl bg-gray-50 p-4 md:col-span-2">
-                <p class="text-xs font-bold uppercase tracking-wide text-gray-400">Foto</p>
-                <div id="detailFotos" class="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4"></div>
-            </div>
+<div id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-3 sm:p-6">
+    <div class="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+        <header class="flex items-center justify-between gap-4 border-b border-gray-100 px-5 py-4 sm:px-6">
+            <h3 id="detailTitle" class="text-lg font-bold text-gray-800">Detail Laporan</h3>
+            <button type="button" onclick="closeDetailModal()" class="rounded-lg p-2 text-gray-500 hover:bg-gray-100" aria-label="Tutup detail laporan" title="Tutup">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-5 w-5"><path stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+        </header>
+        <div class="min-h-0 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
+            <section class="border-l-4 border-blue-600 pl-3">
+                <h4 id="detailKegiatan" class="break-words font-bold text-gray-800"></h4>
+                <p id="detailTanggal" class="mt-1 text-sm text-gray-600"></p>
+            </section>
+            <dl class="grid grid-cols-1 gap-x-5 gap-y-4 border-y border-gray-100 py-4 text-sm sm:grid-cols-2">
+                @foreach (['Dosen' => 'Dosen pelapor', 'Bentuk' => 'Bentuk gratifikasi', 'Mahasiswa' => 'Mahasiswa', 'Nim' => 'NIM'] as $id => $label)
+                    <div class="min-w-0">
+                        <dt class="text-gray-500">{{ $label }}</dt>
+                        <dd id="detail{{ $id }}" class="mt-1 font-semibold text-gray-800 [overflow-wrap:anywhere]"></dd>
+                    </div>
+                @endforeach
+            </dl>
+            <section>
+                <h4 class="text-sm font-semibold text-gray-700">Bukti foto</h4>
+                <div id="detailFotos" class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4"></div>
+            </section>
         </div>
     </div>
 </div>
@@ -221,7 +207,6 @@
         document.getElementById('detailKegiatan').innerText = data.kegiatan;
         document.getElementById('detailTanggal').innerText = data.tanggal;
         document.getElementById('detailBentuk').innerText = data.bentuk;
-        document.getElementById('detailKeterangan').innerText = data.keterangan;
 
         const fotos = document.getElementById('detailFotos');
         fotos.innerHTML = '';
@@ -264,6 +249,7 @@
         if (event.key === 'Escape') {
             if (!photoModal.classList.contains('hidden')) {
                 closePhotoModal();
+                return;
             }
 
             if (!detailModal.classList.contains('hidden')) {
