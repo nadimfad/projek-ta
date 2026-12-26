@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\RoleMiddleware;
 use App\Models\Dosen;
 use App\Models\Kegiatan;
 use App\Models\Laporan;
@@ -9,6 +10,7 @@ use App\Models\User;
 use App\Services\AcademicSubmissionService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -22,6 +24,34 @@ class ReportWorkflowTest extends TestCase
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
         $this->artisan('migrate', ['--database' => 'sqlite']);
         $this->withoutVite();
+    }
+
+    public function test_dashboard_requires_an_authorized_active_role_after_login(): void
+    {
+        $this->assertSame(RoleMiddleware::class, app('router')->getMiddleware()['role']);
+        $this->get('/dashboard')->assertRedirect(route('login'));
+
+        // The dashboard uses MySQL date functions; provide them only on the in-memory connection.
+        $pdo = DB::connection()->getPdo();
+        $pdo->sqliteCreateFunction('YEAR', fn ($date) => (int) substr($date, 0, 4), 1);
+        $pdo->sqliteCreateFunction('MONTH', fn ($date) => (int) substr($date, 5, 2), 1);
+
+        $password = \Illuminate\Support\Str::random(24);
+        $admin = User::create(['username' => 'operator', 'password' => Hash::make($password), 'role' => 'admin']);
+        $this->post('/login', ['username' => $admin->username, 'password' => $password])
+            ->assertRedirect(route('dashboard'));
+        $this->get('/dashboard')->assertOk()->assertViewIs('admin.dashboard');
+
+        foreach (['kajur', 'dosen'] as $role) {
+            $user = User::create(['username' => $role, 'password' => Hash::make($password), 'role' => $role]);
+            $this->actingAs($user)->withSession(['active_role' => $role]);
+            if ($role === 'kajur') {
+                $this->get('/dashboard')->assertOk()->assertViewIs('admin.dashboard');
+                $this->get('/admin/users')->assertForbidden();
+                $this->withSession(['active_role' => 'dosen']);
+            }
+            $this->get('/dashboard')->assertForbidden();
+        }
     }
 
     public function test_inactive_accounts_cannot_login_and_history_is_preserved(): void
