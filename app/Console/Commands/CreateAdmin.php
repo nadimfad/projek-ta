@@ -42,9 +42,9 @@ class CreateAdmin extends Command
             return self::FAILURE;
         }
 
-        $password = (string) $this->secret('Password (minimal 12 karakter)', false);
-        if (mb_strlen($password) < 12 || strlen($password) > 72) {
-            $this->error('Password harus minimal 12 karakter dan maksimal 72 byte.');
+        $password = (string) $this->secret('Password (minimal 8 karakter)', false);
+        if (mb_strlen($password) < 8 || strlen($password) > 72) {
+            $this->error('Password harus minimal 8 karakter dan maksimal 72 byte.');
 
             return self::FAILURE;
         }

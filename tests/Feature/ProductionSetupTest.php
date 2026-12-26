@@ -39,8 +39,8 @@ class ProductionSetupTest extends TestCase
 
     public function test_new_admin_can_login_and_cannot_be_overwritten(): void
     {
-        $password = Str::random(32);
-        $this->identity()->expectsQuestion('Password (minimal 12 karakter)', $password)
+        $password = Str::random(8);
+        $this->identity()->expectsQuestion('Password (minimal 8 karakter)', $password)
             ->expectsQuestion('Konfirmasi password', $password)->assertSuccessful();
 
         $user = User::where('username', 'pengelola')->firstOrFail();
@@ -62,9 +62,18 @@ class ProductionSetupTest extends TestCase
         $this->assertDatabaseCount('admins', 1);
     }
 
+    public function test_seven_character_password_is_rejected_without_creating_an_account(): void
+    {
+        $this->identity()->expectsQuestion('Password (minimal 8 karakter)', Str::random(7))
+            ->expectsOutput('Password harus minimal 8 karakter dan maksimal 72 byte.')
+            ->assertFailed();
+        $this->assertDatabaseCount('users', 0);
+        $this->assertDatabaseCount('admins', 0);
+    }
+
     public function test_failed_confirmation_and_existing_lecturer_identities_create_no_records(): void
     {
-        $this->identity()->expectsQuestion('Password (minimal 12 karakter)', Str::random(32))
+        $this->identity()->expectsQuestion('Password (minimal 8 karakter)', Str::random(32))
             ->expectsQuestion('Konfirmasi password', Str::random(32))->assertFailed();
         Dosen::create(['nip' => '123456', 'nama' => 'Dosen', 'email' => 'dosen@example.test']);
         $this->identity('123456')->assertFailed();
@@ -80,7 +89,7 @@ class ProductionSetupTest extends TestCase
             $admin->id_admin = $other->id_admin;
         });
         $password = Str::random(32);
-        $this->identity()->expectsQuestion('Password (minimal 12 karakter)', $password)
+        $this->identity()->expectsQuestion('Password (minimal 8 karakter)', $password)
             ->expectsQuestion('Konfirmasi password', $password)->assertFailed();
         $this->assertDatabaseCount('users', 0);
         $this->assertDatabaseCount('admins', 1);
